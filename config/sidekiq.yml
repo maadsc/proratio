@@ -1,0 +1,9 @@
+# Weighted queues: a "critical" job is picked 6x more often than a "low" one,
+# but low-priority work is never fully starved (unlike strict ordering).
+:concurrency: <%= ENV.fetch("SIDEKIQ_CONCURRENCY", 10) %>
+:timeout: 25
+:queues:
+  - [critical, 6]  # payments, PSP events, dunning attempts: money moving
+  - [billing, 4]   # one job per subscription to invoice
+  - [default, 3]   # matching, webhooks, rollups
+  - [low, 1]       # exports, AI suggestions, audits, partition maintenance

@@ -1,0 +1,30 @@
+<% content_for :title, "Revenue #{@year} · Proratio" %>
+<div class="page-head">
+  <div>
+    <h1>Revenue <%= @year %></h1>
+    <p class="lead">Billed (invoice subtotals by issue month) against recognised (earned by day of service).</p>
+  </div>
+  <p><%= link_to "← #{@year - 1}", admin_revenue_path(year: @year - 1) %> · <%= link_to "#{@year + 1} →", admin_revenue_path(year: @year + 1) %></p>
+</div>
+
+<% @currencies.each do |currency| %>
+  <section class="panel">
+    <h2><%= currency %></h2>
+    <table>
+      <thead><tr><th>Month</th><th class="num">Billed</th><th class="num">Recognised</th><th class="num">Difference</th></tr></thead>
+      <tbody>
+        <% @months.each do |month| %>
+          <% billed = @billed.fetch([ currency, month ], 0) %>
+          <% recognised = @recognised.fetch([ currency, month ], 0) %>
+          <tr>
+            <td><%= month.strftime("%B") %></td>
+            <td class="num"><%= money(billed, currency) %></td>
+            <td class="num"><%= money(recognised, currency) %></td>
+            <td class="num muted"><%= money(billed - recognised, currency) %></td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </section>
+<% end %>
+<% if @currencies.empty? %><p class="muted">No revenue in <%= @year %>.</p><% end %>

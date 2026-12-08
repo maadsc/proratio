@@ -1,0 +1,2 @@
+class AccountingExport < ApplicationRecord
+end

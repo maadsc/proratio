@@ -1,0 +1,53 @@
+<% content_for :title, "Overview · Proratio" %>
+<h1>Overview</h1>
+<p class="lead">Billing and collections at a glance.</p>
+
+<dl class="kpis kpis-wide">
+  <div><dt>Live subscriptions</dt><dd><%= number_with_delimiter(@live_subscriptions) %></dd></div>
+  <div><dt>Past due</dt><dd><%= @past_due %></dd></div>
+  <div><dt>Overdue invoices</dt><dd><%= @overdue_count %></dd></div>
+  <div><dt>Payments to reconcile</dt><dd><%= link_to @to_reconcile, admin_payments_path %></dd></div>
+</dl>
+
+<div class="grid-2">
+  <section class="panel">
+    <h2>Outstanding <small>open invoices, by currency</small></h2>
+    <table>
+      <% @open_by_currency.sort.each do |currency, minor| %>
+        <tr><td><%= currency %></td><td class="num"><%= money(minor, currency) %></td></tr>
+      <% end %>
+      <% if @open_by_currency.empty? %><tr><td class="muted">Nothing outstanding.</td></tr><% end %>
+    </table>
+  </section>
+
+  <section class="panel">
+    <h2>Invariants <small>checked every 5 minutes</small></h2>
+    <% if @violations.empty? %>
+      <p><span class="badge badge-paid">All checks pass</span></p>
+    <% else %>
+      <ul>
+        <% @violations.each do |name, rows| %>
+          <li><span class="badge badge-failed"><%= name.to_s.humanize %></span> <%= pluralize(rows.size, "row") %></li>
+        <% end %>
+      </ul>
+    <% end %>
+  </section>
+</div>
+
+<section class="panel">
+  <h2>Latest invoices</h2>
+  <table>
+    <thead><tr><th>Number</th><th>Customer</th><th>Issued</th><th>Status</th><th class="num">Total</th></tr></thead>
+    <tbody>
+      <% @recent_invoices.each do |invoice| %>
+        <tr>
+          <td><%= link_to invoice.number, admin_invoice_path(invoice) %></td>
+          <td><%= link_to invoice.customer.name, admin_customer_path(invoice.customer) %></td>
+          <td><%= invoice.issued_on %></td>
+          <td><%= status_badge(invoice.status) %></td>
+          <td class="num"><%= money(invoice.total_minor, invoice.currency) %></td>
+        </tr>
+      <% end %>
+    </tbody>
+  </table>
+</section>

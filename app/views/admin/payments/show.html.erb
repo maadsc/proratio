@@ -1,0 +1,63 @@
+<% content_for :title, "Payment ##{@payment.id} · Proratio" %>
+<h1>Payment #<%= @payment.id %> <%= status_badge(@payment.match_status) %></h1>
+<p class="lead">
+  <%= money(@payment.amount_minor, @payment.currency) %> received <%= @payment.received_on %> from
+  <strong><%= @payment.payer_name.presence || "unknown payer" %></strong> <%= @payment.payer_iban %>
+</p>
+<p>Remittance: <code><%= @payment.remittance_info.presence || "(empty)" %></code></p>
+
+<section class="panel">
+  <h2>Assistant <small>a suggestion, never an action</small></h2>
+  <% if @suggestion %>
+    <p><%= status_badge(@suggestion.status) %>
+      <span class="small muted"><%= @suggestion.model %> · <%= @suggestion.prompt_version %> ·
+        <%= @suggestion.input_tokens %> in / <%= @suggestion.output_tokens %> out tokens · <%= @suggestion.duration_ms %> ms</span></p>
+    <% answer = @suggestion.suggestion || {} %>
+    <% if answer["rationale"] %><p class="answer"><%= answer["rationale"] %> <span class="muted">(confidence: <%= answer["confidence"] %>)</span></p><% end %>
+    <% if answer["allocations"].present? %>
+      <table>
+        <% answer["allocations"].each do |allocation| %>
+          <% candidate = @suggestion.candidates.find { |c| c["invoice_id"] == allocation["invoice_id"] } || {} %>
+          <tr><td><%= candidate["number"] || "invoice #{allocation['invoice_id']}" %></td><td><%= candidate["customer"] %></td><td class="num"><%= allocation["amount"] %> <%= @payment.currency %></td></tr>
+        <% end %>
+      </table>
+    <% end %>
+    <% if @suggestion.validation_errors.any? %>
+      <ul class="small"><% @suggestion.validation_errors.each do |error| %><li class="flash-alert"><%= error %></li><% end %></ul>
+    <% end %>
+    <% if @suggestion.error %><p class="flash flash-alert"><%= @suggestion.error %></p><% end %>
+    <% if @suggestion.proposed? %>
+      <div class="row">
+        <%= button_to "Accept and allocate", accept_admin_match_suggestion_path(@suggestion) %>
+        <%= button_to "Reject", reject_admin_match_suggestion_path(@suggestion), class: "link-button" %>
+      </div>
+    <% end %>
+  <% end %>
+  <% unless @payment.match_status == "matched" %>
+    <%= button_to(@suggestion ? "Ask again" : "Ask the assistant", suggest_admin_payment_path(@payment)) %>
+  <% end %>
+</section>
+
+<section class="panel">
+  <h2>Allocate by hand
+    <small><%= params[:all].present? ? link_to("only related customers", admin_payment_path(@payment)) : link_to("show all open invoices", admin_payment_path(@payment, all: 1)) %></small>
+  </h2>
+  <%= form_with url: allocate_admin_payment_path(@payment), method: :post do |f| %>
+    <table>
+      <thead><tr><th>Invoice</th><th>Customer</th><th>Due</th><th class="num">Amount due</th><th class="num">Allocate</th></tr></thead>
+      <tbody>
+        <% @open_invoices.each do |invoice| %>
+          <tr>
+            <td><%= link_to invoice.number, admin_invoice_path(invoice) %></td>
+            <td><%= invoice.customer.name %> <span class="code"><%= invoice.customer.payment_reference %></span></td>
+            <td><%= invoice.due_on %></td>
+            <td class="num"><%= money(invoice.amount_due_minor, invoice.currency) %></td>
+            <td class="num"><%= text_field_tag "allocations[#{invoice.id}]", nil, placeholder: "0.00", inputmode: "decimal", size: 10 %></td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+    <p class="small muted">Unallocated: <%= money(@payment.unallocated_minor, @payment.currency) %></p>
+    <%= f.submit "Allocate" %>
+  <% end %>
+</section>

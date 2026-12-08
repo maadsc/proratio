@@ -1,0 +1,32 @@
+inherit_gem:
+  rubocop-rails-omakase: rubocop.yml
+
+plugins:
+  - rubocop-rspec
+
+AllCops:
+  NewCops: enable
+  Exclude:
+    - "bin/**/*"
+    - "db/structure.sql"
+    - "vendor/**/*"
+    - "tmp/**/*"
+
+# Domain specs read better with several expectations per example and with
+# explicit setup; the defaults are tuned for small CRUD apps.
+RSpec/MultipleExpectations:
+  Enabled: false
+RSpec/ExampleLength:
+  Max: 30
+RSpec/MultipleMemoizedHelpers:
+  Max: 8
+RSpec/NestedGroups:
+  Max: 4
+RSpec/DescribeClass:
+  Exclude:
+    - "spec/requests/**/*"
+    - "spec/concurrency/**/*"
+    - "spec/lib/**/*"
+    - "spec/scenarios/**/*" # flows across several objects, named after the flow
+RSpec/SpecFilePathFormat:
+  Enabled: false

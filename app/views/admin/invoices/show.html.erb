@@ -1,0 +1,73 @@
+<% content_for :title, "#{@invoice.number} · Proratio" %>
+<div class="page-head">
+  <div>
+    <h1><%= @invoice.number %> <%= status_badge(@invoice.status) %></h1>
+    <p class="lead">
+      <%= link_to @invoice.customer.name, admin_customer_path(@invoice.customer) %> ·
+      issued <%= @invoice.issued_on %> · due <%= @invoice.due_on %>
+      <% if @invoice.period_start %> · period <%= @invoice.period_start %> → <%= @invoice.period_end %><% end %>
+    </p>
+  </div>
+  <% if @invoice.status == "open" && @invoice.amount_paid_minor.zero? %>
+    <%= form_with url: void_admin_invoice_path(@invoice), method: :post, data: { turbo_confirm: "Issue a credit note for the full amount?" } do |f| %>
+      <%= f.text_field :reason, placeholder: "Reason for voiding", required: true %>
+      <%= f.submit "Void with a credit note" %>
+    <% end %>
+  <% end %>
+</div>
+
+<section class="panel">
+  <h2>Lines</h2>
+  <table>
+    <thead><tr><th>Description</th><th>Kind</th><th class="num">Quantity</th><th class="num">Amount</th></tr></thead>
+    <tbody>
+      <% @invoice.lines.each do |line| %>
+        <tr>
+          <td><%= line.description %></td>
+          <td class="small muted"><%= line.kind.humanize %></td>
+          <td class="num"><%= line.quantity.to_s("F").delete_suffix(".0") %></td>
+          <td class="num"><%= money(line.amount_minor, @invoice.currency) %></td>
+        </tr>
+      <% end %>
+      <tr><td colspan="3" class="num">Subtotal</td><td class="num"><%= money(@invoice.subtotal_minor, @invoice.currency) %></td></tr>
+      <tr><td colspan="3" class="num">Tax (<%= number_to_percentage(@invoice.tax_rate * 100, precision: 2, strip_insignificant_zeros: true) %>)</td><td class="num"><%= money(@invoice.tax_minor, @invoice.currency) %></td></tr>
+      <tr><th colspan="3" class="num">Total</th><th class="num"><%= money(@invoice.total_minor, @invoice.currency) %></th></tr>
+    </tbody>
+  </table>
+</section>
+
+<div class="grid-2">
+  <section class="panel">
+    <h2>Settlement</h2>
+    <table>
+      <% @invoice.payment_allocations.each do |allocation| %>
+        <tr>
+          <td><%= allocation.created_at.to_date %></td>
+          <td><%= allocation.method.humanize %></td>
+          <td class="num"><%= money(allocation.amount_minor, @invoice.currency) %></td>
+        </tr>
+      <% end %>
+      <% @invoice.credit_notes.each do |credit_note| %>
+        <tr><td><%= credit_note.issued_on %></td><td>Credit note <%= credit_note.number %></td><td class="num"><%= money(credit_note.total_minor, @invoice.currency) %></td></tr>
+      <% end %>
+      <tr><th colspan="2">Amount due</th><th class="num"><%= money(@invoice.amount_due_minor, @invoice.currency) %></th></tr>
+    </table>
+    <% if @invoice.payment_attempts.any? %>
+      <h3>Card attempts</h3>
+      <table>
+        <% @invoice.payment_attempts.sort_by(&:attempt_no).each do |attempt| %>
+          <tr><td>#<%= attempt.attempt_no %></td><td><%= attempt.scheduled_for.to_date %></td><td><%= status_badge(attempt.status) %></td><td class="small muted"><%= attempt.failure_code %></td></tr>
+        <% end %>
+      </table>
+    <% end %>
+  </section>
+
+  <section class="panel">
+    <h2>Revenue recognition <small>net of reversals</small></h2>
+    <table>
+      <% @revenue.each do |month, minor| %>
+        <tr><td><%= month.strftime("%B %Y") %></td><td class="num"><%= money(minor, @invoice.currency) %></td></tr>
+      <% end %>
+    </table>
+  </section>
+</div>

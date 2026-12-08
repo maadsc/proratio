@@ -1,0 +1,27 @@
+{
+  "name": "Proratio",
+  "description": "Subscription billing and usage metering: proration, tiered pricing, invoicing, dunning and bank reconciliation (demo data only).",
+  "stack": "heroku-24",
+  "buildpacks": [{ "url": "heroku/ruby" }],
+  "formation": {
+    "web": { "quantity": 1, "size": "basic" },
+    "worker": { "quantity": 1, "size": "basic" }
+  },
+  "addons": [
+    { "plan": "heroku-postgresql:essential-0" },
+    { "plan": "heroku-redis:mini" }
+  ],
+  "env": {
+    "RAILS_ENV": { "value": "production" },
+    "SECRET_KEY_BASE": { "generator": "secret" },
+    "ADMIN_PASSWORD": { "description": "Basic-auth password for the back office and /sidekiq", "required": true },
+    "PSP_WEBHOOK_SECRET": { "generator": "secret" },
+    "METRICS_TOKEN": { "generator": "secret" },
+    "ANTHROPIC_API_KEY": { "description": "Optional: enables the payment matching assistant", "required": false },
+    "SFTP_HOST": { "description": "Optional: bank / accounting SFTP server (local folder gateway when unset)", "required": false },
+    "RAILS_MAX_THREADS": { "value": "5" }
+  },
+  "scripts": {
+    "postdeploy": "bin/rails db:seed"
+  }
+}

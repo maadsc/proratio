@@ -1,0 +1,25 @@
+# DATABASE_URL (docker compose, Heroku, AWS RDS) is merged on top of these values.
+default: &default
+  adapter: postgresql
+  encoding: unicode
+  max_connections: <%= ENV.fetch("DB_POOL") { ENV.fetch("RAILS_MAX_THREADS", 5) } %>
+  # Fail fast instead of piling up behind a long lock: every statement and
+  # every lock wait is bounded. Long-running maintenance overrides these locally.
+  variables:
+    statement_timeout: <%= ENV.fetch("DB_STATEMENT_TIMEOUT", "15s") %>
+    lock_timeout: <%= ENV.fetch("DB_LOCK_TIMEOUT", "5s") %>
+    idle_in_transaction_session_timeout: 60s
+
+development:
+  <<: *default
+  database: proratio_development
+
+test:
+  <<: *default
+  database: proratio_test<%= ENV["TEST_ENV_NUMBER"] %>
+  # Concurrency specs open one connection per thread.
+  max_connections: 20
+
+production:
+  <<: *default
+  database: proratio_production

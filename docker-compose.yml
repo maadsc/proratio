@@ -1,0 +1,55 @@
+# Local stack: `docker compose up` then open http://localhost:3000
+# Tests:       docker compose run --rm web bundle exec rspec
+name: proratio
+
+x-app: &app
+  build:
+    context: .
+    dockerfile: Dockerfile.dev
+  volumes:
+    - .:/app
+    - bundle:/usr/local/bundle
+  environment:
+    DATABASE_URL: postgres://postgres:postgres@db:5432
+    REDIS_URL: redis://redis:6379/0
+    SFTP_LOCAL_ROOT: /app/tmp/sftp
+    PSP_WEBHOOK_SECRET: dev-psp-secret
+    ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+  depends_on:
+    db:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_PASSWORD: postgres
+    ports: ["5433:5432"]
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 2s
+      retries: 30
+
+  redis:
+    image: redis:7.4-alpine
+    ports: ["6380:6379"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      retries: 30
+
+  web:
+    <<: *app
+    command: bash -c "rm -f tmp/pids/server.pid && bin/rails db:prepare && bin/rails server -b 0.0.0.0"
+    ports: ["3001:3000"]
+
+  worker:
+    <<: *app
+    command: bundle exec sidekiq -C config/sidekiq.yml
+
+volumes:
+  pgdata:
+  bundle:

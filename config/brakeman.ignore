@@ -1,0 +1,12 @@
+{
+  "ignored_warnings": [
+    {
+      "warning_type": "SQL Injection",
+      "fingerprint": "7ba8c7d6540018a203c9d9fd4c12ebb6eda5ed2a55ccb6921fc6b2367bd160c4",
+      "file": "app/domain/usage/rollup.rb",
+      "line": 48,
+      "note": "The VALUES list is built with sanitize_sql_array (bind-style quoting) and Integer(); no raw input is interpolated. A single statement for up to 500 hours is the point of this upsert."
+    }
+  ],
+  "brakeman_version": "8.0"
+}

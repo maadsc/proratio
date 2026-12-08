@@ -1,0 +1,25 @@
+<% content_for :title, "Customers · Proratio" %>
+<div class="page-head">
+  <h1>Customers</h1>
+  <%= form_with url: admin_customers_path, method: :get do |f| %>
+    <%= f.search_field :q, value: params[:q], placeholder: "Search by name" %>
+  <% end %>
+</div>
+
+<section class="panel">
+  <table>
+    <thead><tr><th>Name</th><th>Reference</th><th>Plan</th><th>Status</th><th>Currency</th></tr></thead>
+    <tbody>
+      <% @customers.each do |customer| %>
+        <% subscription = customer.subscriptions.reject { |s| s.status == "canceled" }.first %>
+        <tr>
+          <td><%= link_to customer.name, admin_customer_path(customer) %></td>
+          <td><span class="code"><%= customer.payment_reference %></span></td>
+          <td><%= subscription ? "#{subscription.plan.name} × #{subscription.quantity}" : "—" %></td>
+          <td><%= subscription ? status_badge(subscription.status) : status_badge("none") %></td>
+          <td><%= customer.currency %></td>
+        </tr>
+      <% end %>
+    </tbody>
+  </table>
+</section>

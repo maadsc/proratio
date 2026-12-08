@@ -1,0 +1,54 @@
+# sidekiq-cron schedule (loaded by config/initializers/sidekiq.rb)
+billing_run:
+  cron: "5 * * * *"
+  class: "Billing::RunJob"
+  queue: billing
+  description: "Invoice every subscription whose period has ended"
+
+usage_rollup:
+  cron: "* * * * *"
+  class: "Usage::RollupJob"
+  queue: default
+  description: "Re-aggregate the hours that received usage events"
+
+usage_partitions:
+  cron: "15 3 * * *"
+  class: "Usage::PartitionMaintenanceJob"
+  queue: low
+  description: "Create next months' usage_events partitions ahead of time"
+
+bank_statements:
+  cron: "*/10 * * * *"
+  class: "Payments::PollStatementsJob"
+  queue: critical
+  description: "Import camt.053 statements dropped on the bank SFTP"
+
+payment_matching:
+  cron: "*/5 * * * *"
+  class: "Payments::MatchJob"
+  queue: default
+  description: "Match unallocated bank transfers to open invoices"
+
+dunning:
+  cron: "0 * * * *"
+  class: "Dunning::ScheduleJob"
+  queue: critical
+  description: "Enqueue the card retries that are due"
+
+webhooks_sweep:
+  cron: "* * * * *"
+  class: "Webhooks::SweepJob"
+  queue: default
+  description: "Deliver outbox events (safety net for missed enqueues)"
+
+accounting_export:
+  cron: "0 6 1 * *"
+  class: "Exports::MonthlyJournalJob"
+  queue: low
+  description: "Previous month's journal to the accounting SFTP"
+
+invariant_audit:
+  cron: "30 * * * *"
+  class: "Invariants::AuditJob"
+  queue: low
+  description: "Check the money invariants and alert on violations"

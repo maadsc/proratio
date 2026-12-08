@@ -1,0 +1,22 @@
+<% content_for :title, "Reconciliation · Proratio" %>
+<h1>Reconciliation</h1>
+<p class="lead">Bank transfers the automatic matcher could not settle on its own.</p>
+
+<section class="panel">
+  <table>
+    <thead><tr><th>Received</th><th>Payer</th><th>Remittance</th><th>Status</th><th class="num">Amount</th><th class="num">Unallocated</th></tr></thead>
+    <tbody>
+      <% @payments.each do |payment| %>
+        <tr>
+          <td><%= link_to payment.received_on, admin_payment_path(payment) %></td>
+          <td><%= payment.payer_name %><br><span class="small muted"><%= payment.payer_iban %></span></td>
+          <td class="small"><%= payment.remittance_info %></td>
+          <td><%= status_badge(payment.match_status) %></td>
+          <td class="num"><%= money(payment.amount_minor, payment.currency) %></td>
+          <td class="num"><%= money(payment.unallocated_minor, payment.currency) %></td>
+        </tr>
+      <% end %>
+      <% if @payments.empty? %><tr><td colspan="6" class="muted">Nothing to reconcile.</td></tr><% end %>
+    </tbody>
+  </table>
+</section>

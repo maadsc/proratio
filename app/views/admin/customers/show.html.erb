@@ -1,0 +1,66 @@
+<% content_for :title, "#{@customer.name} · Proratio" %>
+<h1><%= @customer.name %></h1>
+<p class="lead">
+  <%= @customer.external_ref %> · <%= @customer.email %> · <%= @customer.country %> ·
+  tax <%= number_to_percentage(@customer.tax_rate * 100, precision: 2, strip_insignificant_zeros: true) %> ·
+  pays with reference <span class="code"><%= @customer.payment_reference %></span>
+</p>
+
+<div class="grid-2">
+  <section class="panel">
+    <h2>Subscription</h2>
+    <% if @subscription %>
+      <dl class="kpis">
+        <div><dt>Plan</dt><dd><%= @subscription.plan.name %> × <%= @subscription.quantity %></dd></div>
+        <div><dt>Status</dt><dd><%= status_badge(@subscription.status) %></dd></div>
+        <div><dt>Current period</dt><dd class="small"><%= @subscription.current_period_start %> → <%= @subscription.current_period_end %></dd></div>
+        <div><dt>Renews</dt><dd class="small"><%= @subscription.cancel_at_period_end ? "Cancels at period end" : "Automatically" %></dd></div>
+      </dl>
+    <% else %>
+      <p class="muted">No live subscription.</p>
+    <% end %>
+  </section>
+
+  <section class="panel">
+    <h2>Entitlements <small>as the product sees them (cached)</small></h2>
+    <pre class="small"><%= JSON.pretty_generate(@entitlements) %></pre>
+  </section>
+</div>
+
+<section class="panel">
+  <h2>Invoices</h2>
+  <table>
+    <thead><tr><th>Number</th><th>Period</th><th>Issued</th><th>Due</th><th>Status</th><th class="num">Total</th><th class="num">Due now</th></tr></thead>
+    <tbody>
+      <% @invoices.each do |invoice| %>
+        <tr>
+          <td><%= link_to invoice.number, admin_invoice_path(invoice) %></td>
+          <td class="small"><%= invoice.period_start %> → <%= invoice.period_end %></td>
+          <td><%= invoice.issued_on %></td>
+          <td><%= invoice.due_on %></td>
+          <td><%= status_badge(invoice.status) %></td>
+          <td class="num"><%= money(invoice.total_minor, invoice.currency) %></td>
+          <td class="num"><%= money(invoice.amount_due_minor, invoice.currency) %></td>
+        </tr>
+      <% end %>
+    </tbody>
+  </table>
+</section>
+
+<section class="panel">
+  <h2>Payments</h2>
+  <table>
+    <thead><tr><th>Received</th><th>Source</th><th>Status</th><th class="num">Amount</th><th class="num">Allocated</th></tr></thead>
+    <tbody>
+      <% @payments.each do |payment| %>
+        <tr>
+          <td><%= payment.received_on %></td>
+          <td><%= payment.source.humanize %></td>
+          <td><%= status_badge(payment.match_status) %></td>
+          <td class="num"><%= money(payment.amount_minor, payment.currency) %></td>
+          <td class="num"><%= money(payment.amount_allocated_minor, payment.currency) %></td>
+        </tr>
+      <% end %>
+    </tbody>
+  </table>
+</section>

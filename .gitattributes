@@ -1,0 +1,8 @@
+# The app runs in Linux containers: keep LF line endings on every platform,
+# otherwise bin/* scripts break with "bad interpreter: /bin/bash^M".
+* text=auto eol=lf
+
+db/structure.sql linguist-generated
+Gemfile.lock linguist-generated
+*.png binary
+*.ico binary
